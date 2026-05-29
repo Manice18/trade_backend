@@ -1,0 +1,27 @@
+[package]
+name = "launchpad-cron"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+deadpool-redis.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+redis.workspace = true
+reqwest.workspace = true
+rust_decimal.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+# AWS S3 for trade archival
+aws-config.workspace = true
+aws-sdk-s3.workspace = true
+uuid.workspace = true
+
+# Compression
+flate2 = "1.0"
+
+db = { path = "../db" }
+cache = { path = "../cache" }

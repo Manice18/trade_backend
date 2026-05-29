@@ -1,0 +1,2 @@
+-- Rollback: Cannot restore Education category as original data is lost
+-- This is a no-op rollback

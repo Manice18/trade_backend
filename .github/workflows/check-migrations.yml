@@ -1,0 +1,73 @@
+name: Check Migration Integrity
+
+on:
+  pull_request:
+    branches:
+      - staging
+      - main
+      - master
+    paths:
+      - 'migrations/**/*.sql'
+
+jobs:
+  check-migrations:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Fetch full history
+
+      - name: Get base branch
+        id: base
+        run: |
+          echo "branch=${{ github.base_ref }}" >> $GITHUB_OUTPUT
+
+      - name: Check for modified migrations
+        run: |
+          echo "Checking for modified migration files..."
+
+          # Get list of modified migration files (not new ones)
+          MODIFIED_MIGRATIONS=$(git diff --name-only --diff-filter=M origin/${{ steps.base.outputs.branch }}...HEAD -- migrations/*.sql)
+
+          if [ -n "$MODIFIED_MIGRATIONS" ]; then
+            echo "❌ ERROR: The following migration files have been modified:"
+            echo "$MODIFIED_MIGRATIONS"
+            echo ""
+            echo "Migration files should NEVER be modified after being committed."
+            echo "If you need to change the schema:"
+            echo "  1. Create a NEW migration with: sqlx migrate add <name>"
+            echo "  2. Write ALTER TABLE statements in the new migration"
+            echo ""
+            echo "If this migration has NOT been deployed anywhere yet:"
+            echo "  1. Revert the changes to the original migration"
+            echo "  2. Delete the migration from the database if it was applied locally"
+            echo "  3. Create a new migration with the desired changes"
+            exit 1
+          fi
+
+          echo "✅ No migration files have been modified"
+
+      - name: Check for migration conflicts
+        run: |
+          echo "Checking for migration version conflicts..."
+
+          # Get all migration versions from both branches
+          BASE_MIGRATIONS=$(git ls-tree -r --name-only origin/${{ steps.base.outputs.branch }} migrations/ | grep '\.up\.sql$' | sort)
+          HEAD_MIGRATIONS=$(git ls-tree -r --name-only HEAD migrations/ | grep '\.up\.sql$' | sort)
+
+          # Extract version numbers
+          BASE_VERSIONS=$(echo "$BASE_MIGRATIONS" | sed 's/migrations\/\([0-9]*\).*/\1/' | sort)
+          HEAD_VERSIONS=$(echo "$HEAD_MIGRATIONS" | sed 's/migrations\/\([0-9]*\).*/\1/' | sort)
+
+          # Check for duplicate versions
+          DUPLICATES=$(echo "$BASE_VERSIONS $HEAD_VERSIONS" | tr ' ' '\n' | sort | uniq -d)
+
+          if [ -n "$DUPLICATES" ]; then
+            echo "⚠️ WARNING: Found potentially conflicting migration versions:"
+            echo "$DUPLICATES"
+            echo ""
+            echo "Review these migrations carefully to ensure they haven't been modified."
+          fi
+
+          echo "✅ Migration version check complete"

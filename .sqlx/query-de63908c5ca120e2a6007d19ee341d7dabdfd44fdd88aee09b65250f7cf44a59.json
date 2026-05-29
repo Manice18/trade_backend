@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE trade_transactions\n            SET amount_out = $2\n            WHERE signature = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Numeric"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "de63908c5ca120e2a6007d19ee341d7dabdfd44fdd88aee09b65250f7cf44a59"
+}

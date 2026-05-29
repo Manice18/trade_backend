@@ -1,0 +1,868 @@
+name: Deploy to AWS
+
+on:
+  push:
+    branches:
+      - staging
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+env:
+  AWS_REGION: us-east-1
+  CARGO_TERM_COLOR: always
+  REDPANDA_VERSION: v24.2.1
+
+permissions: read-all
+
+jobs:
+  determine-environment:
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.set-env.outputs.environment }}
+      image-tag: ${{ steps.set-env.outputs.image-tag }}
+    steps:
+      - name: Determine environment
+        id: set-env
+        run: |
+          # Auto-deploy to staging on push to the staging branch.
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            echo "environment=staging" >> "$GITHUB_OUTPUT"
+            echo "image-tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          ENV_INPUT="${{ github.event.inputs.environment }}"
+
+          echo "environment=${ENV_INPUT}" >> "$GITHUB_OUTPUT"
+          echo "image-tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+  # Build jobs run in parallel.
+  build-api:
+    needs: determine-environment
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_ENV: ${{ needs.determine-environment.outputs.environment }}
+      IMAGE_TAG: ${{ needs.determine-environment.outputs.image-tag }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push API Docker image
+        id: build-api-image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-${{ env.DEPLOY_ENV }}:${{ env.IMAGE_TAG }}
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-${{ env.DEPLOY_ENV }}:latest
+          cache-from: type=gha,scope=api-${{ env.DEPLOY_ENV }}
+          cache-to: type=gha,mode=max,scope=api-${{ env.DEPLOY_ENV }}
+
+  build-indexer:
+    needs: determine-environment
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_ENV: ${{ needs.determine-environment.outputs.environment }}
+      IMAGE_TAG: ${{ needs.determine-environment.outputs.image-tag }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Indexer Docker image
+        id: build-indexer-image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile.indexer
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-indexer-${{ env.DEPLOY_ENV }}:${{ env.IMAGE_TAG }}
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-indexer-${{ env.DEPLOY_ENV }}:latest
+          cache-from: type=gha,scope=indexer-${{ env.DEPLOY_ENV }}
+          cache-to: type=gha,mode=max,scope=indexer-${{ env.DEPLOY_ENV }}
+
+  build-transformer:
+    needs: determine-environment
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_ENV: ${{ needs.determine-environment.outputs.environment }}
+      IMAGE_TAG: ${{ needs.determine-environment.outputs.image-tag }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Transformer Docker image
+        id: build-transformer-image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile.transformer
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-transformer-${{ env.DEPLOY_ENV }}:${{ env.IMAGE_TAG }}
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-transformer-${{ env.DEPLOY_ENV }}:latest
+          cache-from: type=gha,scope=transformer-${{ env.DEPLOY_ENV }}
+          cache-to: type=gha,mode=max,scope=transformer-${{ env.DEPLOY_ENV }}
+
+  build-notifications-consumer:
+    needs: determine-environment
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_ENV: ${{ needs.determine-environment.outputs.environment }}
+      IMAGE_TAG: ${{ needs.determine-environment.outputs.image-tag }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Notifications Consumer Docker image
+        id: build-notifications-consumer-image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile.notifications-consumer
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-notifications-consumer-${{ env.DEPLOY_ENV }}:${{ env.IMAGE_TAG }}
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-notifications-consumer-${{ env.DEPLOY_ENV }}:latest
+          cache-from: type=gha,scope=notifications-consumer-${{ env.DEPLOY_ENV }}
+          cache-to: type=gha,mode=max,scope=notifications-consumer-${{ env.DEPLOY_ENV }}
+
+  build-wallet-indexer:
+    needs: determine-environment
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_ENV: ${{ needs.determine-environment.outputs.environment }}
+      IMAGE_TAG: ${{ needs.determine-environment.outputs.image-tag }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Wallet Indexer Docker image
+        id: build-wallet-indexer-image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile.wallet-indexer
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-wallet-indexer-${{ env.DEPLOY_ENV }}:${{ env.IMAGE_TAG }}
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-wallet-indexer-${{ env.DEPLOY_ENV }}:latest
+          cache-from: type=gha,scope=wallet-indexer-${{ env.DEPLOY_ENV }}
+          cache-to: type=gha,mode=max,scope=wallet-indexer-${{ env.DEPLOY_ENV }}
+
+  build-wallet-indexer-consumer:
+    needs: determine-environment
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_ENV: ${{ needs.determine-environment.outputs.environment }}
+      IMAGE_TAG: ${{ needs.determine-environment.outputs.image-tag }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Wallet Indexer Consumer Docker image
+        id: build-wallet-indexer-consumer-image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile.wallet-indexer-consumer
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-wallet-indexer-consumer-${{ env.DEPLOY_ENV }}:${{ env.IMAGE_TAG }}
+            ${{ steps.login-ecr.outputs.registry }}/streamfun-wallet-indexer-consumer-${{ env.DEPLOY_ENV }}:latest
+          cache-from: type=gha,scope=wallet-indexer-consumer-${{ env.DEPLOY_ENV }}
+          cache-to: type=gha,mode=max,scope=wallet-indexer-consumer-${{ env.DEPLOY_ENV }}
+
+  build-redpanda:
+    needs: determine-environment
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_ENV: ${{ needs.determine-environment.outputs.environment }}
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Mirror Redpanda image into ECR
+        run: |
+          set -euo pipefail
+          SRC_IMAGE="docker.redpanda.com/redpandadata/redpanda:${{ env.REDPANDA_VERSION }}"
+          DST_IMAGE="${{ steps.login-ecr.outputs.registry }}/redpanda-${{ env.DEPLOY_ENV }}:${{ env.REDPANDA_VERSION }}"
+
+          docker pull "$SRC_IMAGE"
+          docker tag "$SRC_IMAGE" "$DST_IMAGE"
+          docker push "$DST_IMAGE"
+
+  build-ivs-chat-lambda:
+    needs: determine-environment
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_ENV: ${{ needs.determine-environment.outputs.environment }}
+      IMAGE_TAG: ${{ needs.determine-environment.outputs.image-tag }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-lambda
+        run: pip3 install cargo-lambda
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: "lambda"
+
+      - name: Build Lambda
+        run: cargo lambda build --release --package ivs-chat-review-handler
+
+      - name: Create Lambda zip
+        run: |
+          # cargo-lambda outputs to target/lambda/{binary_name}/, binary is named "bootstrap"
+          cd target/lambda/bootstrap
+          zip bootstrap.zip bootstrap
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload Lambda to S3
+        run: |
+          BUCKET="streamfun-lambda-artifacts-${{ env.DEPLOY_ENV }}"
+          # Create bucket if it doesn't exist (Terraform should create it, but this is a fallback)
+          if ! aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null; then
+            echo "Creating S3 bucket $BUCKET..."
+            aws s3api create-bucket --bucket "$BUCKET" --region ${{ env.AWS_REGION }}
+            aws s3api put-bucket-versioning --bucket "$BUCKET" --versioning-configuration Status=Enabled
+          fi
+          # Upload with version tag
+          aws s3 cp target/lambda/bootstrap/bootstrap.zip \
+            s3://$BUCKET/ivs-chat-review-handler/${{ env.IMAGE_TAG }}/bootstrap.zip
+          # Also upload as latest for Terraform to reference
+          aws s3 cp target/lambda/bootstrap/bootstrap.zip \
+            s3://$BUCKET/ivs-chat-review-handler/latest/bootstrap.zip
+
+  deploy:
+    needs:
+      - determine-environment
+      - build-api
+      - build-indexer
+      - build-transformer
+      - build-notifications-consumer
+      - build-wallet-indexer
+      - build-wallet-indexer-consumer
+      - build-redpanda
+      - build-ivs-chat-lambda
+    if: |
+      always() &&
+      needs.build-api.result == 'success' &&
+      needs.build-indexer.result == 'success' &&
+      needs.build-transformer.result == 'success' &&
+      needs.build-notifications-consumer.result == 'success' &&
+      needs.build-wallet-indexer.result == 'success' &&
+      needs.build-wallet-indexer-consumer.result == 'success' &&
+      needs.build-redpanda.result == 'success' &&
+      needs.build-ivs-chat-lambda.result == 'success'
+    runs-on: ubuntu-latest
+    environment: ${{ needs.determine-environment.outputs.environment }}
+    env:
+      DEPLOY_ENV: ${{ needs.determine-environment.outputs.environment }}
+      IMAGE_TAG: ${{ needs.determine-environment.outputs.image-tag }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Run database migrations
+        run: |
+          set -euo pipefail
+          CLUSTER="streamfun-${{ env.DEPLOY_ENV }}"
+          SERVICE="streamfun-${{ env.DEPLOY_ENV }}"
+
+          TASK_DEF=$(aws ecs describe-services \
+            --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].taskDefinition' \
+            --output text)
+
+          SUBNETS_JSON=$(aws ecs describe-services \
+            --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].networkConfiguration.awsvpcConfiguration.subnets' \
+            --output json)
+
+          SGS_JSON=$(aws ecs describe-services \
+            --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].networkConfiguration.awsvpcConfiguration.securityGroups' \
+            --output json)
+
+          NETWORK_JSON=$(jq -cn \
+            --argjson subnets "$SUBNETS_JSON" \
+            --argjson sgs "$SGS_JSON" \
+            '{awsvpcConfiguration:{subnets:$subnets,securityGroups:$sgs,assignPublicIp:"DISABLED"}}')
+
+          OVERRIDES_JSON='{"containerOverrides":[{"name":"streamfun","environment":[{"name":"API_RUN_DB_MIGRATIONS","value":"true"},{"name":"API_RUN_TOKEN_POLICY_REPAIR","value":"false"},{"name":"API_RUN_TOKEN_POLICY_BOOTSTRAP_LOOP","value":"false"},{"name":"API_RUNTIME_ROLE","value":"trade-api"}]}]}'
+
+          TASK_ARN=$(aws ecs run-task \
+            --cluster "$CLUSTER" \
+            --launch-type FARGATE \
+            --task-definition "$TASK_DEF" \
+            --network-configuration "$NETWORK_JSON" \
+            --overrides "$OVERRIDES_JSON" \
+            --region ${{ env.AWS_REGION }} \
+            --query 'tasks[0].taskArn' \
+            --output text)
+
+          if [ -z "$TASK_ARN" ] || [ "$TASK_ARN" = "None" ]; then
+            echo "Failed to start migration task"
+            exit 1
+          fi
+
+          aws ecs wait tasks-running \
+            --cluster "$CLUSTER" \
+            --tasks "$TASK_ARN" \
+            --region ${{ env.AWS_REGION }}
+
+          TASK_ID="${TASK_ARN##*/}"
+          LOG_GROUP="/ecs/streamfun-${{ env.DEPLOY_ENV }}"
+          LOG_STREAM="ecs/streamfun/${TASK_ID}"
+          MIGRATION_OK="false"
+
+          for _ in {1..60}; do
+            LOG_OUTPUT=$(aws logs get-log-events \
+              --log-group-name "$LOG_GROUP" \
+              --log-stream-name "$LOG_STREAM" \
+              --region ${{ env.AWS_REGION }} \
+              --limit 200 \
+              --query 'events[*].message' \
+              --output text 2>/dev/null || true)
+
+            if echo "$LOG_OUTPUT" | grep -q "Database migrations completed"; then
+              MIGRATION_OK="true"
+              break
+            fi
+
+            if echo "$LOG_OUTPUT" | grep -q "Migration failed"; then
+              echo "$LOG_OUTPUT"
+              echo "Migration task reported failure"
+              break
+            fi
+
+            TASK_STATUS=$(aws ecs describe-tasks \
+              --cluster "$CLUSTER" \
+              --tasks "$TASK_ARN" \
+              --region ${{ env.AWS_REGION }} \
+              --query 'tasks[0].lastStatus' \
+              --output text)
+
+            if [ "$TASK_STATUS" = "STOPPED" ]; then
+              echo "$LOG_OUTPUT"
+              echo "Migration task stopped before confirming completion"
+              break
+            fi
+
+            sleep 5
+          done
+
+          aws ecs stop-task \
+            --cluster "$CLUSTER" \
+            --task "$TASK_ARN" \
+            --reason "Database migrations complete" \
+            --region ${{ env.AWS_REGION }} >/dev/null || true
+
+          aws ecs wait tasks-stopped \
+            --cluster "$CLUSTER" \
+            --tasks "$TASK_ARN" \
+            --region ${{ env.AWS_REGION }} || true
+
+          if [ "$MIGRATION_OK" != "true" ]; then
+            echo "Migration task did not confirm completion"
+            exit 1
+          fi
+
+      - name: Deploy Notifications Consumer to ECS
+        run: |
+          echo "Deploying notifications consumer..."
+          # Check if notifications consumer service exists before deploying
+          if aws ecs describe-services \
+            --cluster streamfun-${{ env.DEPLOY_ENV }} \
+            --services notifications-consumer-${{ env.DEPLOY_ENV }} \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].status' \
+            --output text 2>/dev/null | grep -q "ACTIVE"; then
+            aws ecs update-service \
+              --cluster streamfun-${{ env.DEPLOY_ENV }} \
+              --service notifications-consumer-${{ env.DEPLOY_ENV }} \
+              --force-new-deployment \
+              --region ${{ env.AWS_REGION }}
+          else
+            echo "Notifications consumer service not found or not active, skipping deployment"
+          fi
+
+      - name: Deploy Redpanda to ECS
+        run: |
+          echo "Deploying redpanda..."
+          if aws ecs describe-services \
+            --cluster streamfun-${{ env.DEPLOY_ENV }} \
+            --services redpanda-${{ env.DEPLOY_ENV }} \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].status' \
+            --output text 2>/dev/null | grep -q "ACTIVE"; then
+            aws ecs update-service \
+              --cluster streamfun-${{ env.DEPLOY_ENV }} \
+              --service redpanda-${{ env.DEPLOY_ENV }} \
+              --force-new-deployment \
+              --region ${{ env.AWS_REGION }}
+
+            aws ecs wait services-stable \
+              --cluster streamfun-${{ env.DEPLOY_ENV }} \
+              --services redpanda-${{ env.DEPLOY_ENV }} \
+              --region ${{ env.AWS_REGION }}
+          else
+            echo "Redpanda service not found or not active, skipping deployment"
+          fi
+
+      - name: Ensure Notification Topics Exist
+        run: |
+          set -euo pipefail
+          CLUSTER="streamfun-${{ env.DEPLOY_ENV }}"
+          SERVICE="notifications-consumer-${{ env.DEPLOY_ENV }}"
+
+          STATUS=$(aws ecs describe-services \
+            --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].status' \
+            --output text 2>/dev/null || true)
+
+          if [ "$STATUS" != "ACTIVE" ]; then
+            echo "Notifications consumer service not active; skipping topic check"
+            exit 0
+          fi
+
+          TASK_DEF=$(aws ecs describe-services \
+            --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].taskDefinition' \
+            --output text)
+
+          SUBNETS_JSON=$(aws ecs describe-services \
+            --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].networkConfiguration.awsvpcConfiguration.subnets' \
+            --output json)
+
+          SGS_JSON=$(aws ecs describe-services \
+            --cluster "$CLUSTER" \
+            --services "$SERVICE" \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].networkConfiguration.awsvpcConfiguration.securityGroups' \
+            --output json)
+
+          NETWORK_JSON=$(jq -cn \
+            --argjson subnets "$SUBNETS_JSON" \
+            --argjson sgs "$SGS_JSON" \
+            '{awsvpcConfiguration:{subnets:$subnets,securityGroups:$sgs,assignPublicIp:"DISABLED"}}')
+
+          OVERRIDES_JSON='{"containerOverrides":[{"name":"notifications-consumer","command":["notifications-consumer","--ensure-topics-only"]}]}'
+
+          TASK_ARN=$(aws ecs run-task \
+            --cluster "$CLUSTER" \
+            --launch-type FARGATE \
+            --task-definition "$TASK_DEF" \
+            --network-configuration "$NETWORK_JSON" \
+            --overrides "$OVERRIDES_JSON" \
+            --region ${{ env.AWS_REGION }} \
+            --query 'tasks[0].taskArn' \
+            --output text)
+
+          if [ -z "$TASK_ARN" ] || [ "$TASK_ARN" = "None" ]; then
+            echo "Failed to start topic ensure task"
+            exit 1
+          fi
+
+          aws ecs wait tasks-stopped \
+            --cluster "$CLUSTER" \
+            --tasks "$TASK_ARN" \
+            --region ${{ env.AWS_REGION }}
+
+          echo "Notification topic check task ARN: $TASK_ARN"
+
+          EXIT_CODE=""
+          CONTAINER_REASON=""
+          STOPPED_REASON=""
+
+          for _ in {1..10}; do
+            TASK_JSON=$(aws ecs describe-tasks \
+              --cluster "$CLUSTER" \
+              --tasks "$TASK_ARN" \
+              --region ${{ env.AWS_REGION }} \
+              --output json)
+
+            STOPPED_REASON=$(echo "$TASK_JSON" | jq -r '.tasks[0].stoppedReason // ""')
+            EXIT_CODE=$(echo "$TASK_JSON" | jq -r '.tasks[0].containers[0].exitCode // empty')
+            CONTAINER_REASON=$(echo "$TASK_JSON" | jq -r '.tasks[0].containers[0].reason // ""')
+
+            if [ -n "$EXIT_CODE" ]; then
+              break
+            fi
+
+            sleep 2
+          done
+
+          echo "Notification topic check task stopped: $STOPPED_REASON"
+          echo "Notification topic check exit code: ${EXIT_CODE:-<empty>}"
+
+          if [ -n "$CONTAINER_REASON" ] && [ "$CONTAINER_REASON" != "null" ]; then
+            echo "Notification topic check failed: $CONTAINER_REASON"
+            exit 1
+          fi
+
+          if [ -z "$EXIT_CODE" ]; then
+            if [ "$STOPPED_REASON" = "Essential container in task exited" ]; then
+              echo "Notification topic check exit code unavailable; proceeding because task exited normally."
+              exit 0
+            fi
+            echo "Notification topic check failed: missing container exit code"
+            exit 1
+          fi
+
+          if [ "$EXIT_CODE" != "0" ]; then
+            echo "Notification topic check failed with exit code $EXIT_CODE"
+            exit 1
+          fi
+
+      - name: Deploy API to ECS
+        run: |
+          echo "Deploying API server..."
+          aws ecs update-service \
+            --cluster streamfun-${{ env.DEPLOY_ENV }} \
+            --service streamfun-${{ env.DEPLOY_ENV }} \
+            --force-new-deployment \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Deploy Realtime Gateway to ECS
+        run: |
+          echo "Deploying realtime gateway..."
+          if aws ecs describe-services \
+            --cluster streamfun-${{ env.DEPLOY_ENV }} \
+            --services realtime-gateway-${{ env.DEPLOY_ENV }} \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].status' \
+            --output text 2>/dev/null | grep -q "ACTIVE"; then
+            aws ecs update-service \
+              --cluster streamfun-${{ env.DEPLOY_ENV }} \
+              --service realtime-gateway-${{ env.DEPLOY_ENV }} \
+              --force-new-deployment \
+              --region ${{ env.AWS_REGION }}
+          else
+            echo "Realtime gateway service not found or not active, skipping deployment"
+          fi
+
+      - name: Deploy Submit Signer Gateway to ECS
+        run: |
+          echo "Deploying submit signer gateway..."
+          if aws ecs describe-services \
+            --cluster streamfun-${{ env.DEPLOY_ENV }} \
+            --services submit-signer-gateway-${{ env.DEPLOY_ENV }} \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].status' \
+            --output text 2>/dev/null | grep -q "ACTIVE"; then
+            aws ecs update-service \
+              --cluster streamfun-${{ env.DEPLOY_ENV }} \
+              --service submit-signer-gateway-${{ env.DEPLOY_ENV }} \
+              --force-new-deployment \
+              --region ${{ env.AWS_REGION }}
+          else
+            echo "Submit signer gateway service not found or not active, skipping deployment"
+          fi
+
+      - name: Deploy Confirmation Worker to ECS
+        run: |
+          echo "Deploying confirmation worker..."
+          if aws ecs describe-services \
+            --cluster streamfun-${{ env.DEPLOY_ENV }} \
+            --services confirmation-worker-${{ env.DEPLOY_ENV }} \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].status' \
+            --output text 2>/dev/null | grep -q "ACTIVE"; then
+            aws ecs update-service \
+              --cluster streamfun-${{ env.DEPLOY_ENV }} \
+              --service confirmation-worker-${{ env.DEPLOY_ENV }} \
+              --force-new-deployment \
+              --region ${{ env.AWS_REGION }}
+          else
+            echo "Confirmation worker service not found or not active, skipping deployment"
+          fi
+
+      - name: Deploy Indexer to ECS
+        run: |
+          echo "Deploying indexer..."
+          aws ecs update-service \
+            --cluster streamfun-${{ env.DEPLOY_ENV }} \
+            --service streamfun-indexer-${{ env.DEPLOY_ENV }} \
+            --force-new-deployment \
+            --region ${{ env.AWS_REGION }}
+
+      - name: Deploy Transformer to ECS
+        run: |
+          echo "Deploying transformer..."
+          # Check if transformer service exists before deploying
+          if aws ecs describe-services \
+            --cluster streamfun-${{ env.DEPLOY_ENV }} \
+            --services transformer-${{ env.DEPLOY_ENV }} \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].status' \
+            --output text 2>/dev/null | grep -q "ACTIVE"; then
+            aws ecs update-service \
+              --cluster streamfun-${{ env.DEPLOY_ENV }} \
+              --service transformer-${{ env.DEPLOY_ENV }} \
+              --force-new-deployment \
+              --region ${{ env.AWS_REGION }}
+          else
+            echo "Transformer service not found or not active, skipping deployment"
+          fi
+
+      - name: Deploy Wallet Indexer to ECS
+        run: |
+          echo "Deploying wallet indexer..."
+          if aws ecs describe-services \
+            --cluster streamfun-${{ env.DEPLOY_ENV }} \
+            --services wallet-indexer-${{ env.DEPLOY_ENV }} \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].status' \
+            --output text 2>/dev/null | grep -q "ACTIVE"; then
+            aws ecs update-service \
+              --cluster streamfun-${{ env.DEPLOY_ENV }} \
+              --service wallet-indexer-${{ env.DEPLOY_ENV }} \
+              --force-new-deployment \
+              --region ${{ env.AWS_REGION }}
+          else
+            echo "Wallet indexer service not found or not active, skipping deployment"
+          fi
+
+      - name: Deploy Wallet Indexer Consumer to ECS
+        run: |
+          echo "Deploying wallet indexer consumer..."
+          if aws ecs describe-services \
+            --cluster streamfun-${{ env.DEPLOY_ENV }} \
+            --services wallet-indexer-consumer-${{ env.DEPLOY_ENV }} \
+            --region ${{ env.AWS_REGION }} \
+            --query 'services[0].status' \
+            --output text 2>/dev/null | grep -q "ACTIVE"; then
+            aws ecs update-service \
+              --cluster streamfun-${{ env.DEPLOY_ENV }} \
+              --service wallet-indexer-consumer-${{ env.DEPLOY_ENV }} \
+              --force-new-deployment \
+              --region ${{ env.AWS_REGION }}
+          else
+            echo "Wallet indexer consumer service not found or not active, skipping deployment"
+          fi
+
+      - name: Deploy IVS Chat Review Lambda
+        run: |
+          echo "Deploying IVS Chat Review Lambda..."
+          LAMBDA_NAME="${{ env.DEPLOY_ENV }}-ivs-chat-review"
+          # Check if Lambda exists before updating
+          if aws lambda get-function --function-name "$LAMBDA_NAME" --region ${{ env.AWS_REGION }} 2>/dev/null; then
+            aws lambda update-function-code \
+              --function-name "$LAMBDA_NAME" \
+              --s3-bucket "streamfun-lambda-artifacts-${{ env.DEPLOY_ENV }}" \
+              --s3-key "ivs-chat-review-handler/${{ env.IMAGE_TAG }}/bootstrap.zip" \
+              --region ${{ env.AWS_REGION }}
+            echo "Lambda updated successfully"
+          else
+            echo "Lambda function not found, skipping (run Terraform first to create it)"
+          fi
+
+      - name: Wait for services to stabilize
+        run: |
+          set -euo pipefail
+          echo "Waiting for deployments to stabilize..."
+          describe_service_state() {
+            local service="$1"
+            aws ecs describe-services \
+              --cluster streamfun-${{ env.DEPLOY_ENV }} \
+              --services "$service" \
+              --region ${{ env.AWS_REGION }} \
+              --query 'services[0].{service:serviceName,status:status,desired:desiredCount,running:runningCount,pending:pendingCount,taskDefinition:taskDefinition,deployments:deployments[*].{id:id,status:status,rolloutState:rolloutState,rolloutStateReason:rolloutStateReason,taskDefinition:taskDefinition,desired:desiredCount,running:runningCount,pending:pendingCount,failed:failedTasks},events:events[0:10].message}' \
+              --output json || true
+          }
+          wait_for_service() {
+            local service="$1"
+            if aws ecs describe-services \
+              --cluster streamfun-${{ env.DEPLOY_ENV }} \
+              --services "$service" \
+              --region ${{ env.AWS_REGION }} \
+              --query 'services[0].status' \
+              --output text 2>/dev/null | grep -q "ACTIVE"; then
+              if aws ecs wait services-stable \
+                --cluster streamfun-${{ env.DEPLOY_ENV }} \
+                --services "$service" \
+                --region ${{ env.AWS_REGION }}; then
+                return 0
+              fi
+              echo "::warning::First stabilization wait failed for ${service}; dumping ECS service state and retrying once"
+              describe_service_state "$service"
+              sleep 30
+              aws ecs wait services-stable \
+                --cluster streamfun-${{ env.DEPLOY_ENV }} \
+                --services "$service" \
+                --region ${{ env.AWS_REGION }} || {
+                  echo "::error::Service ${service} failed to stabilize after retry"
+                  describe_service_state "$service"
+                  return 1
+                }
+            fi
+          }
+          wait_for_service "streamfun-${{ env.DEPLOY_ENV }}" &
+          API_WAIT=$!
+          wait_for_service "realtime-gateway-${{ env.DEPLOY_ENV }}" &
+          REALTIME_WAIT=$!
+          wait_for_service "submit-signer-gateway-${{ env.DEPLOY_ENV }}" &
+          SUBMIT_SIGNER_WAIT=$!
+          wait_for_service "confirmation-worker-${{ env.DEPLOY_ENV }}" &
+          CONFIRMATION_WAIT=$!
+          wait_for_service "streamfun-indexer-${{ env.DEPLOY_ENV }}" &
+          INDEXER_WAIT=$!
+          wait_for_service "transformer-${{ env.DEPLOY_ENV }}" &
+          TRANSFORMER_WAIT=$!
+          wait_for_service "notifications-consumer-${{ env.DEPLOY_ENV }}" &
+          NOTIFICATIONS_WAIT=$!
+          wait_for_service "wallet-indexer-${{ env.DEPLOY_ENV }}" &
+          WALLET_INDEXER_WAIT=$!
+          wait_for_service "wallet-indexer-consumer-${{ env.DEPLOY_ENV }}" &
+          WALLET_INDEXER_CONSUMER_WAIT=$!
+          wait $API_WAIT
+          wait $REALTIME_WAIT
+          wait $SUBMIT_SIGNER_WAIT
+          wait $CONFIRMATION_WAIT
+          wait $INDEXER_WAIT
+          wait $TRANSFORMER_WAIT
+          wait $NOTIFICATIONS_WAIT
+          wait $WALLET_INDEXER_WAIT
+          wait $WALLET_INDEXER_CONSUMER_WAIT
+
+      - name: Deployment notification
+        if: always()
+        run: |
+          echo "Deployment to ${{ env.DEPLOY_ENV }} completed"
+          echo "Image: ${{ env.IMAGE_TAG }}"
+          echo "Services deployed: API server + Realtime Gateway + Submit Signer Gateway + Confirmation Worker + Indexer + Transformer + Notifications Consumer + Wallet Indexer + Wallet Indexer Consumer + IVS Chat Lambda"

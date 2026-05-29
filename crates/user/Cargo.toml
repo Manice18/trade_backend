@@ -1,0 +1,20 @@
+[package]
+name = "user"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+tokio.workspace = true
+serde.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+jsonwebtoken.workspace = true
+argon2.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+validator.workspace = true
+utoipa.workspace = true
+tracing.workspace = true
+
+shared = { path = "../shared" }
+db = { path = "../db" }

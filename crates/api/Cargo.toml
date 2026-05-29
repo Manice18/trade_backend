@@ -1,0 +1,97 @@
+[package]
+name = "api"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+axum.workspace = true
+tokio.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
+sqlx.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+dotenvy.workspace = true
+futures.workspace = true
+redis.workspace = true
+deadpool-redis.workspace = true
+utoipa.workspace = true
+utoipa-swagger-ui.workspace = true
+validator.workspace = true
+base64.workspace = true
+subtle.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+reqwest.workspace = true
+regex.workspace = true
+url.workspace = true
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+sentry.workspace = true
+sentry-tracing.workspace = true
+rustls.workspace = true
+tokio-stream = "0.1"
+rust_decimal.workspace = true
+bs58.workspace = true
+thiserror.workspace = true
+ed25519-dalek.workspace = true
+rand.workspace = true
+async-trait = "0.1"
+solana-sdk.workspace = true
+solana-client.workspace = true
+solana-entry.workspace = true
+solana-transaction-status.workspace = true
+yellowstone-grpc-client.workspace = true
+yellowstone-grpc-proto.workspace = true
+tonic.workspace = true
+prost = "0.14.1"
+prost-types = "0.14.1"
+tonic-prost = "0.14.2"
+borsh.workspace = true
+spl-associated-token-account.workspace = true
+spl-token.workspace = true
+bincode = "1.3"
+solana-account-decoder-client-types = "3.0.10"
+yup-oauth2 = "12.1.2"
+rdkafka = { version = "0.36", features = ["cmake-build", "ssl", "sasl"] }
+svix = "1.75.0"
+zip = "0.6.6"
+mime_guess = "2.0"
+
+# Local dependencies
+shared = { path = "../shared" }
+storage = { path = "../storage" }
+user = { path = "../user" }
+db = { path = "../db" }
+cache = { path = "../cache" }
+wallet = { path = "../wallet" }
+launchpad-cron = { path = "../launchpad-cron" }
+vanity-keypair = { path = "../vanity-keypair" }
+token-trading = { path = "../token-trading" }
+privy = { path = "../privy" }
+indexer = { path = "../indexer" }
+trading-stream = { path = "../trading-stream" }
+
+[features]
+default = ["dev-auth"]
+dev-auth = []
+
+[dev-dependencies]
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+httpmock = "0.7"
+
+[build-dependencies]
+tonic-prost-build = "0.14.2"
+protobuf-src = "1"
+
+[[bin]]
+name = "trade_backend"
+path = "src/main.rs"
+
+[[bin]]
+name = "jupiter_quote_build_smoke"
+path = "src/bin/jupiter_quote_build_smoke.rs"

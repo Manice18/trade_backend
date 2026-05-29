@@ -1,0 +1,78 @@
+#!/bin/bash
+# Pre-commit hook to prevent migration modifications
+
+echo "Checking for modified migration files..."
+
+# Get the name of the current branch
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+
+# Only check if not on main/master/staging (allow modifications on feature branches initially)
+if [[ "$BRANCH" == "main" || "$BRANCH" == "master" || "$BRANCH" == "staging" ]]; then
+    echo "⚠️  Warning: You're on $BRANCH branch"
+fi
+
+# Get list of staged migration files that are modifications (not new)
+MODIFIED_MIGRATIONS=$(git diff --cached --name-only --diff-filter=M | grep '^migrations/.*\.sql$')
+
+if [ -n "$MODIFIED_MIGRATIONS" ]; then
+    echo ""
+    echo "❌ ERROR: You are modifying existing migration files:"
+    echo "$MODIFIED_MIGRATIONS"
+    echo ""
+    echo "Migration files should NEVER be modified after being committed!"
+    echo ""
+    echo "What to do:"
+    echo "  1. If this migration has NOT been deployed/merged yet:"
+    echo "     - Unstage: git restore --staged migrations/..."
+    echo "     - You can modify it on your feature branch"
+    echo ""
+    echo "  2. If you need to change the schema:"
+    echo "     - Create a NEW migration: sqlx migrate add <description>"
+    echo "     - Use ALTER TABLE statements in the new migration"
+    echo ""
+    echo "  3. To bypass this check (NOT recommended):"
+    echo "     - git commit --no-verify"
+    echo ""
+
+    # Show the diff to help developer understand what changed
+    echo "Changes detected:"
+    git diff --cached $MODIFIED_MIGRATIONS | head -20
+
+    exit 1
+fi
+
+# Check for new migrations with old timestamps (potential conflict)
+CURRENT_DATE=$(date +%Y%m%d)
+NEW_MIGRATIONS=$(git diff --cached --name-only --diff-filter=A | grep '^migrations/.*\.sql$')
+
+if [ -n "$NEW_MIGRATIONS" ]; then
+    for migration in $NEW_MIGRATIONS; do
+        # Extract timestamp from migration filename (format: YYYYMMDDHHMMSS)
+        TIMESTAMP=$(echo "$migration" | grep -oE '[0-9]{14}')
+        MIGRATION_DATE=${TIMESTAMP:0:8}
+
+        if [ "$MIGRATION_DATE" -lt "$CURRENT_DATE" ]; then
+            echo "⚠️  Warning: Migration $migration has an old timestamp"
+            echo "   This might conflict with existing migrations."
+        fi
+    done
+fi
+
+echo "✅ Migration checks passed"
+
+# Only run rustfmt check when Rust files are staged.
+STAGED_RUST_FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep '\.rs$' || true)
+if [ -n "$STAGED_RUST_FILES" ]; then
+    echo "Checking Rust formatting..."
+    if ! cargo fmt --all -- --check; then
+        echo ""
+        echo "❌ ERROR: Rust formatting check failed"
+        echo "Run this, then restage and commit:"
+        echo "  cargo fmt --all"
+        echo ""
+        exit 1
+    fi
+    echo "✅ Rust formatting checks passed"
+fi
+
+exit 0

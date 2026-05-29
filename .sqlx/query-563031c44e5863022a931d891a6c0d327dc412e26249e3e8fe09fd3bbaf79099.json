@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE trade_transactions\n            SET status = 'failed', error_message = $2\n            WHERE signature = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "563031c44e5863022a931d891a6c0d327dc412e26249e3e8fe09fd3bbaf79099"
+}

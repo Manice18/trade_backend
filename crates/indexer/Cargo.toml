@@ -1,0 +1,35 @@
+[package]
+name = "indexer"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "indexer"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+bs58.workspace = true
+chrono.workspace = true
+dotenvy.workspace = true
+futures.workspace = true
+reqwest.workspace = true
+rust_decimal.workspace = true
+rustls.workspace = true
+serde.workspace = true
+solana-client.workspace = true
+solana-sdk.workspace = true
+solana-transaction-status.workspace = true
+sqlx.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+tonic.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+yellowstone-grpc-client.workspace = true
+yellowstone-grpc-proto.workspace = true
+uuid.workspace = true
+db = {path = "../db"}
+migrator = {path = "../migrator"}
+shared = {path = "../shared"}
+trading-stream = {path = "../trading-stream"}
+token-trading = { path = "../token-trading" }

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE trade_transactions\n            SET status = 'confirmed',\n                confirmed_at = NOW(),\n                slot = $2,\n                amount_out = $3\n            WHERE signature = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Numeric"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c703a68653bd3bfca1a5ac9a47e90c49f49dc4288c09d447976e4f61823f96d1"
+}

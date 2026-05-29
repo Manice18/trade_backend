@@ -1,0 +1,120 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/api",
+    "crates/storage",
+    "crates/user",
+    "crates/db",
+    "crates/cache",
+    "crates/shared",
+    "crates/wallet",
+    "crates/indexer",
+    "crates/migrator",
+    "crates/launchpad-cron",
+    "crates/vanity-keypair",
+    "crates/trading-stream",
+    "crates/token-trading",
+    "crates/privy",
+    "crates/notifications-consumer",
+    "crates/wallet-indexer",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[workspace.dependencies]
+# Web framework
+axum = { version = "0.8", features = ["ws", "macros", "multipart"] }
+tokio = { version = "1.42", features = ["full"] }
+tower = { version = "0.5", features = ["full"] }
+tower-http = { version = "0.6", features = ["trace", "cors"] }
+
+# Database
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "migrate", "macros", "rust_decimal"], default-features = false }
+
+# Caching
+redis = { version = "0.26", features = ["tokio-comp", "connection-manager", "tls-rustls", "tls-rustls-webpki-roots", "tokio-rustls-comp"] }
+deadpool-redis = { version = "0.17", features = ["rt_tokio_1"] }
+moka = { version = "0.12", features = ["future"] }
+
+# GraphQL (optional)
+async-graphql = { version = "7.0", features = ["dataloader"] }
+async-graphql-axum = "7.0"
+
+# AWS Services
+aws-config = { version = "1.5", features = ["behavior-version-latest"] }
+aws-sdk-s3 = "1.18"
+
+# Blockchain integration will be added later as a separate layer
+
+# Authentication & Security
+jsonwebtoken = { version = "9.0", default-features = false }
+tower-sessions = { version = "0.14", features = ["redis-store"] }
+argon2 = "0.5"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Configuration
+figment = { version = "0.10", features = ["toml", "json", "env"] }
+dotenvy = "0.15"
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# Validation
+validator = { version = "0.18", features = ["derive"] }
+
+# Observability
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["json", "env-filter"] }
+sentry = { version = "0.34", features = ["debug-images", "tracing", "tower", "reqwest", "rustls"] }
+sentry-tracing = "0.34"
+
+# OpenAPI Documentation
+utoipa = { version = "5.3", features = ["axum_extras", "chrono", "uuid"] }
+utoipa-swagger-ui = { version = "9.0", features = ["axum"] }
+
+# Utilities
+uuid = { version = "1.11", features = ["v4", "v5", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+url = "2.5"
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "multipart", "stream"], default-features = false }
+regex = "1.10"
+futures = "0.3"
+base64 = "0.22"
+hex = "0.4"
+sha2 = "0.10"
+hmac = "0.12"
+bs58 = "0.5"
+ed25519-dalek = { version = "2.1", features = ["std"] }
+subtle = "2.5"
+rust_decimal = "1.39.0"
+rand = "0.8"
+aes-gcm = "0.10"
+p256 = { version = "0.13", features = ["ecdsa"] }
+
+# Solana
+borsh = "1.5"
+solana-client = "3.0.8"
+solana-rpc-client-api = "3.0.8"
+solana-compute-budget-interface = "3.0.0"
+solana-commitment-config = "3.0.0"
+solana-sdk = "3.0.0"
+solana-entry = "3.0.0"
+solana-transaction-status = "3.0.8"
+spl-associated-token-account = "8.0.0"
+spl-token = "8.0.0"
+yellowstone-grpc-proto = {version = "10.1.1", features = ["plugin"]}
+yellowstone-grpc-client = "10.1.1"
+tonic = { version = "0.14.2", features = ["transport", "tls-webpki-roots"] }
+rustls = { version = "0.23", features = ["aws-lc-rs"], default-features = false }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+strip = true

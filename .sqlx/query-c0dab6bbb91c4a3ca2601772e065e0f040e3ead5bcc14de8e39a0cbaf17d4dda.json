@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE vanity_keypairs\n            SET\n                status = 'available',\n                consumed_at = NULL,\n                consumed_by = NULL\n            WHERE id = $1 AND status = 'consumed'\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c0dab6bbb91c4a3ca2601772e065e0f040e3ead5bcc14de8e39a0cbaf17d4dda"
+}

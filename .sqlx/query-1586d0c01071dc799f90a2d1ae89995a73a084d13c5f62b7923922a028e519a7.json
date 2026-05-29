@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                INSERT INTO vanity_keypairs (public_key, secret_key, status)\n                VALUES ($1, $2, 'available')\n                ON CONFLICT (public_key) DO NOTHING\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1586d0c01071dc799f90a2d1ae89995a73a084d13c5f62b7923922a028e519a7"
+}

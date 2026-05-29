@@ -1,0 +1,77 @@
+# === Rust build artifacts ===
+/target/
+
+# === Cargo-specific ===
+**/*.rs.bk
+
+# Keep Cargo.lock for binary applications, ignore for libraries
+# This is a binary application, so Cargo.lock is committed
+# Uncomment the next line if this is a library crate:
+# Cargo.lock
+
+# === IDE / Editor Files ===
+# VSCode
+.vscode/
+
+# IntelliJ / CLion / RustRover
+.idea/
+
+# Sublime Text
+*.sublime-workspace
+*.sublime-project
+
+# === OS files ===
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# === Logs and temp ===
+*.log
+*.tmp
+*.swp
+*.swo
+
+# === Build tools ===
+# Just or Make
+.just
+Makefile.local
+
+# === Node / Frontend (if monorepo includes frontend) ===
+node_modules/
+dist/
+build/
+npm-debug.log
+yarn-error.log
+pnpm-debug.log
+
+# === Misc ===
+.env
+.env.local
+.env.*.local
+.env.trading-test
+deploy/terraform/staging.auto.tfvars
+deploy/terraform/production.auto.tfvars
+deploy/terraform/*.auto.tfvars
+!deploy/terraform/*.auto.tfvars.example
+!deploy/terraform/*.auto.tfvars.template
+deploy/terraform/.terraform/
+deploy/terraform/*.tfstate*
+deploy/terraform/*.tfplan
+deploy/terraform/tfplan
+deploy/terraform/.terraform.lock.hcl
+
+# === Test artifacts ===
+tests/load/.env.staging-test
+tests/load/staging_test_report.json
+tests/load/test_results_detailed.log
+tests/load/*_results.json
+tests/load/*_detailed.log
+tests/load/config.json
+tests/load/trading_test_report.json
+tests/dev-wallet.json
+
+# === Firebase ===
+firebaseAdminSDK.json

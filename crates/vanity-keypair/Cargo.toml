@@ -1,0 +1,22 @@
+[package]
+name = "vanity-keypair"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+# Workspace dependencies
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+# Solana
+solana-sdk.workspace = true
+bs58.workspace = true
+rand.workspace = true
+
+# Async
+tokio.workspace = true
+
+# Date/Time
+chrono.workspace = true
+

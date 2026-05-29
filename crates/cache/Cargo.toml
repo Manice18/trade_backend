@@ -1,0 +1,24 @@
+[package]
+name = "cache"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+tokio.workspace = true
+redis.workspace = true
+deadpool-redis.workspace = true
+moka.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+rust_decimal.workspace = true
+sha2.workspace = true
+hex.workspace = true
+futures.workspace = true
+
+db = { path = "../db" }
+shared = { path = "../shared" }

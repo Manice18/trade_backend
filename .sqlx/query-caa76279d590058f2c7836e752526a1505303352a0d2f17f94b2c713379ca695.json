@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            DELETE FROM vanity_keypairs\n            WHERE status = 'consumed'\n            AND consumed_at < NOW() - INTERVAL '1 hour' * $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "caa76279d590058f2c7836e752526a1505303352a0d2f17f94b2c713379ca695"
+}

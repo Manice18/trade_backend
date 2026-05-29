@@ -1,0 +1,65 @@
+[package]
+name = "trading-stream"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "transformer"
+path = "src/bin/transformer.rs"
+
+[[bin]]
+name = "test_trading"
+path = "src/bin/test_trading.rs"
+
+[[bin]]
+name = "test_ohlc_pipeline"
+path = "src/bin/test_ohlc_pipeline.rs"
+
+[[bin]]
+name = "test_real_data"
+path = "src/bin/test_real_data.rs"
+
+[dependencies]
+# Kafka/Redpanda client
+rdkafka = { version = "0.36", features = ["cmake-build", "ssl", "sasl"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Types
+uuid = { version = "1.0", features = ["v4", "serde"] }
+rust_decimal = { version = "1.33", features = ["serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+# Async
+tokio = { version = "1.0", features = ["full"] }
+tokio-stream = "0.1"
+
+# Database
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "rust_decimal"], default-features = false }
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Config
+dotenvy = "0.15"
+
+# Redis (for binary)
+redis = { version = "0.26", features = ["tokio-comp"] }
+
+# TLS
+rustls.workspace = true
+
+# Internal crates
+cache = { path = "../cache" }
+shared = { path = "../shared" }
+db = { path = "../db" }
+
+[dev-dependencies]
+rust_decimal_macros = "1.33"

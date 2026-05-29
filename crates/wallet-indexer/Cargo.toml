@@ -1,0 +1,31 @@
+[package]
+name = "wallet-indexer"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+futures.workspace = true
+uuid.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+bs58.workspace = true
+
+solana-sdk.workspace = true
+solana-transaction-status.workspace = true
+yellowstone-grpc-proto.workspace = true
+yellowstone-grpc-client.workspace = true
+tonic.workspace = true
+rustls.workspace = true
+
+shared = { path = "../shared" }
+
+rdkafka = { version = "0.36", features = ["cmake-build", "ssl", "sasl"] }
+db = { path = "../db" }
+sqlx.workspace = true
+tokio-stream = "0.1"
+

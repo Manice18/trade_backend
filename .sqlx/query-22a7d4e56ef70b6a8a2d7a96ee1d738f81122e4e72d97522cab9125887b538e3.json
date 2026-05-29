@@ -1,0 +1,95 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO virtual_pools (\n                pool_address,\n                token_mint,\n                creator_address,\n                base_vault,\n                quote_vault,\n                initial_virtual_sol_reserve,\n                initial_virtual_token_reserve,\n                status,\n                creation_tx\n            ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8)\n            ON CONFLICT (pool_address) DO NOTHING\n            RETURNING *\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      },
+      {
+        "ordinal": 1,
+        "name": "pool_address",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 2,
+        "name": "token_mint",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 3,
+        "name": "creator_address",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 4,
+        "name": "base_vault",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 5,
+        "name": "quote_vault",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 6,
+        "name": "initial_virtual_sol_reserve",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 7,
+        "name": "initial_virtual_token_reserve",
+        "type_info": "Numeric"
+      },
+      {
+        "ordinal": 8,
+        "name": "status",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 9,
+        "name": "creation_tx",
+        "type_info": "Varchar"
+      },
+      {
+        "ordinal": 10,
+        "name": "created_at",
+        "type_info": "Timestamptz"
+      },
+      {
+        "ordinal": 11,
+        "name": "updated_at",
+        "type_info": "Timestamptz"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Varchar",
+        "Numeric",
+        "Numeric",
+        "Varchar"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "22a7d4e56ef70b6a8a2d7a96ee1d738f81122e4e72d97522cab9125887b538e3"
+}

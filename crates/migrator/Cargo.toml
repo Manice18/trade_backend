@@ -1,0 +1,24 @@
+[package]
+name = "migrator"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+sqlx.workspace = true
+solana-client.workspace = true
+solana-sdk.workspace = true
+bs58.workspace = true
+spl-associated-token-account.workspace = true
+solana-compute-budget-interface.workspace = true
+solana-commitment-config.workspace = true
+
+db = { path = "../db" }
+shared = { path = "../shared" }

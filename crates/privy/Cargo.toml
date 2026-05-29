@@ -1,0 +1,44 @@
+[package]
+name = "privy"
+version.workspace = true
+edition.workspace = true
+description = "Privy API client for delegated wallet authentication and signing"
+
+[dependencies]
+# HTTP client
+reqwest = { workspace = true }
+
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+# Error handling
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+
+# Logging
+tracing = { workspace = true }
+
+# Time handling
+chrono = { workspace = true }
+
+# JWT verification (for local token validation)
+jsonwebtoken = { workspace = true }
+
+# Encoding
+base64 = { workspace = true }
+bs58 = { workspace = true }
+
+# Hashing (for mock signatures)
+sha2 = { workspace = true }
+
+# P-256 ECDSA for Privy authorization signatures
+p256 = { workspace = true }
+
+# IDs
+uuid = { workspace = true }
+
+# Async runtime (for RwLock cache)
+tokio = { workspace = true }
+
+[dev-dependencies]

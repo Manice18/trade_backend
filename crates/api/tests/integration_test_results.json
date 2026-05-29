@@ -1,0 +1,48 @@
+{
+  "test_name": "stream_integration_test",
+  "duration_seconds": 49,
+  "stream_id": "aa50f552-f489-48f7-8c7e-f8f33cb49c76",
+  "metrics": {
+    "viewer_count": {
+      "peak": 5,
+      "average": 4.5,
+      "samples": [
+        0,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    "stream_health": "unknown",
+    "api_response_times_ms": {
+      "create_stream": 27,
+      "get_player": [
+        3432,
+        3129,
+        2653,
+        2678,
+        2250
+      ],
+      "get_status": [
+        10,
+        6,
+        7,
+        10,
+        17,
+        13,
+        4,
+        6,
+        11,
+        6
+      ]
+    }
+  },
+  "success": true,
+  "recording_playback_url": "https://d2tqvqqy5c3qdo.cloudfront.net/ivs/v1/916594335305/V1U7qP2bOOGk/2025/11/17/11/45/KpF1b9QV6nVZ/media/hls/media/hls/master.m3u8"
+}

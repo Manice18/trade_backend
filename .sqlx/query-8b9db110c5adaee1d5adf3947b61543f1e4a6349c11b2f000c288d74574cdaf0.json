@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE virtual_pools\n            SET status = $1, updated_at = NOW()\n            WHERE pool_address = $2\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8b9db110c5adaee1d5adf3947b61543f1e4a6349c11b2f000c288d74574cdaf0"
+}
